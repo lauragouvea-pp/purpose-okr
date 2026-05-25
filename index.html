@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Purpose — OKR Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#FFFEF3;--surface:#FFFFFF;--surface2:#F5F3EC;--border:#E8E4DA;
+  --text:#31261D;--text2:#6B5F55;--text3:#A89E94;
+  --marrom:#4F2C1D;--laranja:#924C2E;--verde:#736635;
+  --green:#4A7C3F;--amber:#B8860B;--red:#8B2020;
+  --green-bg:#EAF3DE;--amber-bg:#FEF3CD;--red-bg:#FBECEC;
+  --radius:10px;--radius-sm:6px;
+}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+/* HEADER */
+.header{background:var(--marrom);color:#FFFEF3;padding:1rem 1.5rem;display:flex;align-items:center;justify-content:space-between}
+.header-logo{font-size:18px;font-weight:600;letter-spacing:.02em}
+.header-sub{font-size:12px;opacity:.7;margin-top:1px}
+.header-right{text-align:right}
+.refresh-btn{background:rgba(255,255,255,.15);border:0.5px solid rgba(255,255,255,.3);color:#FFFEF3;padding:5px 12px;border-radius:var(--radius-sm);font-size:12px;cursor:pointer}
+.refresh-btn:hover{background:rgba(255,255,255,.25)}
+
+/* TOKEN BANNER */
+.token-banner{background:var(--surface);border-bottom:1px solid var(--border);padding:.75rem 1.5rem;display:flex;align-items:center;gap:10px}
+.token-banner input{flex:1;padding:6px 10px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:13px;font-family:monospace;max-width:420px}
+.token-banner button{padding:6px 14px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--marrom);color:#FFFEF3;font-size:13px;cursor:pointer}
+.token-banner button.demo{background:transparent;color:var(--text2)}
+.token-banner .st{font-size:12px;color:var(--text3);margin-left:4px}
+.token-banner .st.ok{color:var(--green)}.token-banner .st.err{color:var(--red)}
+
+/* LAYOUT */
+.main{max-width:1100px;margin:0 auto;padding:1.5rem}
+
+/* TABS */
+.tabs{display:flex;gap:0;border-bottom:2px solid var(--border);margin-bottom:1.5rem}
+.tab{padding:8px 20px;font-size:13px;font-weight:500;cursor:pointer;border:none;border-bottom:3px solid transparent;background:transparent;color:var(--text2);margin-bottom:-2px}
+.tab.on{color:var(--marrom);border-bottom-color:var(--marrom)}
+.tab:hover{color:var(--text)}
+
+/* SUMMARY CARDS */
+.sum-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:1.5rem}
+.sc{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px}
+.sc-val{font-size:26px;font-weight:600;line-height:1}
+.sc-lbl{font-size:12px;color:var(--text2);margin-top:4px}
+.sc-bar{height:3px;border-radius:2px;margin-top:10px;background:var(--border)}
+.sc-bar-fill{height:3px;border-radius:2px}
+
+/* OBJETIVO GERAL CARD */
+.og-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:16px;overflow:hidden}
+.og-top{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.og-name{font-size:15px;font-weight:600;color:var(--marrom)}
+.og-tagline{font-size:12px;color:var(--text2);margin-top:2px}
+.og-body{padding:16px 20px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+
+/* GAUGE */
+.gauge-wrap{display:flex;flex-direction:column;align-items:center}
+.gauge-canvas{max-width:160px}
+.gauge-val{font-size:22px;font-weight:600;margin-top:-8px;color:var(--text)}
+.gauge-lbl{font-size:11px;color:var(--text2);text-align:center;margin-top:2px}
+.gauge-meta{font-size:11px;color:var(--text3);margin-top:1px}
+
+/* CHART WRAP */
+.chart-wrap{position:relative;height:160px}
+.chart-title{font-size:11px;font-weight:500;color:var(--text2);letter-spacing:.05em;text-transform:uppercase;margin-bottom:8px}
+
+/* STATUS BADGE */
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600}
+.bd{background:var(--green-bg);color:var(--green)}
+.bp{background:var(--amber-bg);color:var(--amber)}
+.bo{background:#E6F1FB;color:#185FA5}
+.bb{background:var(--red-bg);color:var(--red)}
+
+/* AREA SECTION */
+.area-section{margin-bottom:24px}
+.area-folder{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);padding-bottom:8px;border-bottom:1px solid var(--border);margin-bottom:12px}
+.area-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:10px;overflow:hidden}
+.area-head{padding:12px 16px;display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none}
+.area-head:hover{background:var(--surface2)}
+.area-chev{font-size:11px;color:var(--text3);transition:transform .2s;flex-shrink:0}
+.area-chev.open{transform:rotate(90deg)}
+.area-head-name{font-size:13px;font-weight:500;flex:1}
+.area-body{display:none;padding:14px 16px;border-top:1px solid var(--border)}
+.area-body.open{display:block}
+.area-charts{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+
+/* PEDRAS */
+.ped-q{font-size:11px;font-weight:600;color:var(--text3);letter-spacing:.06em;text-transform:uppercase;margin:14px 0 8px;padding-bottom:5px;border-bottom:1px solid var(--border)}
+.ped-q:first-child{margin-top:0}
+.pedra{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
+.pedra:last-child{border-bottom:none}
+.pck{width:18px;height:18px;border-radius:4px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;margin-top:1px}
+.pck-d{background:var(--green-bg);border:1px solid #97C459;color:var(--green)}
+.pck-p{background:var(--amber-bg);border:1px solid #EF9F27;color:var(--amber)}
+.pck-o{background:var(--surface2);border:1px solid var(--border);color:var(--text3)}
+.pedra-name{font-size:13px;flex:1;line-height:1.4}
+.pedra-owner{font-size:11px;color:var(--text2)}
+.pedra-right{text-align:right;flex-shrink:0}
+
+/* PEDRAS TAB */
+.ped-allcard{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 16px;margin-bottom:8px;display:flex;gap:12px;align-items:flex-start}
+.ped-allcard-body{flex:1}
+.ped-allcard-name{font-size:13px;font-weight:500;line-height:1.4}
+.ped-allcard-meta{font-size:11px;color:var(--text2);margin-top:2px}
+
+.empty{text-align:center;padding:3rem;color:var(--text2);font-size:13px}
+.spinner{display:inline-block;width:13px;height:13px;border:2px solid var(--border);border-top-color:var(--text2);border-radius:50%;animation:spin .7s linear infinite;vertical-align:-2px;margin-right:5px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.tp{display:none}.tp.on{display:block}
+
+/* KPIS placeholder */
+.kpi-placeholder{background:var(--surface2);border:1px dashed var(--border);border-radius:var(--radius-sm);padding:10px 12px;font-size:12px;color:var(--text3);line-height:1.6;margin-bottom:12px}
+
+@media(max-width:700px){
+  .og-body{grid-template-columns:1fr}
+  .area-charts{grid-template-columns:1fr}
+  .sum-grid{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="header-logo">Purpose · OKR Dashboard</div>
+    <div class="header-sub">Visão estratégica · EOS / Ganhando Tração</div>
+  </div>
+  <div class="header-right">
+    <button class="refresh-btn" onclick="reload()">↻ Atualizar</button>
+    <div style="font-size:11px;opacity:.6;margin-top:4px" id="last-update"></div>
+  </div>
+</div>
+
+<div class="token-banner">
+  <input type="password" id="tk" placeholder="pk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" autocomplete="off"/>
+  <button onclick="loadReal()">Carregar</button>
+  <button class="demo" onclick="loadDemo()">Ver demo</button>
+  <span id="st" class="st"></span>
+  <span style="margin-left:auto;font-size:11px;color:var(--text3)">Token: <a href="https://app.clickup.com/settings/apps" target="_blank" style="color:var(--laranja)">Settings → Apps → Generate</a> · Fica só no browser</span>
+</div>
+
+<div class="main" id="main" style="display:none">
+  <div class="sum-grid" id="sum"></div>
+  <div class="tabs">
+    <button class="tab on" onclick="showTab('obj',this)">Objetivos gerais</button>
+    <button class="tab" onclick="showTab('area',this)">Objetivos de área</button>
+    <button class="tab" onclick="showTab('ped',this)">Pedras trimestrais</button>
+  </div>
+  <div id="tp-obj" class="tp on"></div>
+  <div id="tp-area" class="tp"></div>
+  <div id="tp-ped" class="tp"></div>
+</div>
+
+<script>
+// ─── CONFIG ───────────────────────────────────────────
+const LIST_IDS = {obj:'901310918739', area:'901310918763', ped:'901326674814'};
+const MONTHS = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+
+// Metas fixas dos objetivos gerais (até campos serem criados no ClickUp)
+const OG_METAS = {
+  'caixa':  {kpi:'Caixa mínimo', meta:'R$ 1.000.000', unit:'R$', numeric:1000000},
+  'leveza': {kpi:'Margem de contribuição', meta:'37,5%', unit:'%', numeric:37.5},
+  'cliente':{kpi:'Clientes recorrentes na receita', meta:'40%', unit:'%', numeric:40}
+};
+
+function getOgMeta(name){
+  const n=name.toLowerCase();
+  if(n.includes('caixa')||n.includes('nata')) return OG_METAS.caixa;
+  if(n.includes('leveza')||n.includes('corrida')) return OG_METAS.leveza;
+  if(n.includes('cliente')||n.includes('ciclismo')) return OG_METAS.cliente;
+  return null;
+}
+
+let DATA={obj:[],area:[],ped:[]};
+let tk='';
+let charts=[];
+
+// ─── API ──────────────────────────────────────────────
+function setSt(msg,cls=''){
+  const e=document.getElementById('st');
+  e.innerHTML=msg; e.className='st '+(cls||'');
+}
+
+async function fetchList(id){
+  const r=await fetch(
+    `https://api.clickup.com/api/v2/list/${id}/task?include_closed=true&subtasks=true&page=0`,
+    {headers:{'Authorization':tk}}
+  );
+  if(!r.ok) throw new Error(`HTTP ${r.status} — lista ${id}`);
+  return (await r.json()).tasks||[];
+}
+
+async function loadReal(){
+  tk=document.getElementById('tk').value.trim();
+  if(!tk){setSt('Insira o token.','err');return;}
+  setSt('<span class="spinner"></span>Conectando...','');
+  try{
+    const [obj,area,ped]=await Promise.all([
+      fetchList(LIST_IDS.obj),
+      fetchList(LIST_IDS.area),
+      fetchList(LIST_IDS.ped)
+    ]);
+    DATA={obj,area,ped};
+    const total=obj.length+area.length+ped.length;
+    setSt(`✓ ${total} itens carregados`,'ok');
+    document.getElementById('last-update').textContent='Atualizado '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+    render();
+    document.getElementById('main').style.display='block';
+  }catch(e){setSt('Erro: '+e.message,'err');}
+}
+
+function reload(){
+  if(tk) loadReal(); else loadDemo();
+}
+
+// ─── HELPERS ──────────────────────────────────────────
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+function stInfo(s){
+  const v=(s||'').toLowerCase();
+  if(v.includes('conclu')||v.includes('done')||v.includes('complet')) return ['bd','Concluída'];
+  if(v.includes('andamento')||v.includes('progr')||v.includes('doing')) return ['bp','Em andamento'];
+  if(v.includes('block')||v.includes('bloq')) return ['bb','Bloqueada'];
+  return ['bo','Aberta'];
+}
+
+function progFromTask(task){
+  const subs=task.subtasks||[];
+  if(!subs.length){
+    const v=(task.status?.status||'').toLowerCase();
+    return (v.includes('conclu')||v.includes('done'))?100:(v.includes('andamento')||v.includes('progr'))?50:0;
+  }
+  const done=subs.filter(s=>{const v=(s.status?.status||'').toLowerCase();return v.includes('conclu')||v.includes('done');}).length;
+  return Math.round(done/subs.length*100);
+}
+
+function getCustomField(task,keywords){
+  const cfs=task.custom_fields||[];
+  for(const kw of keywords){
+    const f=cfs.find(f=>(f.name||'').toLowerCase().includes(kw.toLowerCase()));
+    if(f&&(f.value||f.value===0)) return f;
+  }
+  return null;
+}
+
+function getMonthValues(task){
+  const cfs=task.custom_fields||[];
+  const result={};
+  MONTHS.forEach(m=>{
+    const f=cfs.find(f=>{const n=(f.name||'').toLowerCase();return n.startsWith(m.toLowerCase())||n===m.toLowerCase();});
+    if(f&&f.value) result[m]=f.value;
+  });
+  return result;
+}
+
+function quarterFromDue(due){
+  if(!due) return 'Sem data';
+  const d=new Date(parseInt(due));
+  const m=d.getMonth();
+  const y=d.getFullYear();
+  return `Q${Math.floor(m/3)+1} ${y}`;
+}
+
+function getFieldDropdown(task,keywords){
+  const cfs=task.custom_fields||[];
+  for(const kw of keywords){
+    const f=cfs.find(f=>(f.name||'').toLowerCase().includes(kw.toLowerCase()));
+    if(f){
+      if(Array.isArray(f.value)) return f.value.map(v=>v.name||String(v)).join(', ');
+      if(f.value?.name) return f.value.name;
+      if(typeof f.value==='string'&&f.value) return f.value;
+    }
+    // tags fallback
+    if(task.tags?.length) return task.tags.map(t=>t.name).join(', ');
+  }
+  return '';
+}
+
+function destroyCharts(){charts.forEach(c=>{try{c.destroy();}catch(e){}});charts=[];}
+
+// ─── GAUGE ────────────────────────────────────────────
+function buildGauge(canvasId,pct,color){
+  const ctx=document.getElementById(canvasId);
+  if(!ctx) return;
+  const clamp=Math.min(Math.max(pct,0),100);
+  const c=new Chart(ctx,{
+    type:'doughnut',
+    data:{
+      datasets:[{
+        data:[clamp,100-clamp],
+        backgroundColor:[color,'#E8E4DA'],
+        borderWidth:0,
+        circumference:180,
+        rotation:270
+      }]
+    },
+    options:{responsive:true,maintainAspectRatio:true,cutout:'72%',plugins:{legend:{display:false},tooltip:{enabled:false}}}
+  });
+  charts.push(c);
+}
+
+// ─── BAR CHART (realizado vs meta) ────────────────────
+function buildBarChart(canvasId,labels,realizado,meta,color){
+  const ctx=document.getElementById(canvasId);
+  if(!ctx) return;
+  const c=new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels,
+      datasets:[
+        {label:'Realizado',data:realizado,backgroundColor:color+'99',borderRadius:3,borderSkipped:false},
+        {label:'Meta',data:meta,type:'line',borderColor:color,borderWidth:2,pointRadius:3,pointBackgroundColor:color,fill:false,tension:.3}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,position:'bottom',labels:{font:{size:10},boxWidth:10,padding:8}}},
+      scales:{
+        x:{grid:{display:false},ticks:{font:{size:10}}},
+        y:{grid:{color:'#E8E4DA'},ticks:{font:{size:10}},beginAtZero:false}
+      }
+    }
+  });
+  charts.push(c);
+}
+
+// ─── LINE CHART ───────────────────────────────────────
+function buildLineChart(canvasId,labels,data,color){
+  const ctx=document.getElementById(canvasId);
+  if(!ctx) return;
+  const c=new Chart(ctx,{
+    type:'line',
+    data:{
+      labels,
+      datasets:[{
+        label:'Realizado',data,
+        borderColor:color,backgroundColor:color+'22',
+        borderWidth:2,pointRadius:4,pointBackgroundColor:color,
+        fill:true,tension:.4
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{grid:{display:false},ticks:{font:{size:10}}},
+        y:{grid:{color:'#E8E4DA'},ticks:{font:{size:10}},beginAtZero:false}
+      }
+    }
+  });
+  charts.push(c);
+}
+
+// ─── RENDER SUMMARY ───────────────────────────────────
+function renderSummary(){
+  const all=[...DATA.obj,...DATA.area,...DATA.ped];
+  const done=all.filter(t=>{const v=(t.status?.status||'').toLowerCase();return v.includes('conclu')||v.includes('done');}).length;
+  const prog=all.filter(t=>{const v=(t.status?.status||'').toLowerCase();return v.includes('andamento')||v.includes('progr')||v.includes('doing');}).length;
+  const open=all.length-done-prog;
+  const pct=Math.round(done/all.length*100)||0;
+  document.getElementById('sum').innerHTML=`
+    <div class="sc"><div class="sc-val">${all.length}</div><div class="sc-lbl">Total de itens</div>
+      <div class="sc-bar"><div class="sc-bar-fill" style="width:100%;background:var(--border)"></div></div></div>
+    <div class="sc"><div class="sc-val" style="color:var(--green)">${done}</div><div class="sc-lbl">Concluídos</div>
+      <div class="sc-bar"><div class="sc-bar-fill" style="width:${Math.round(done/all.length*100)}%;background:#639922"></div></div></div>
+    <div class="sc"><div class="sc-val" style="color:var(--amber)">${prog}</div><div class="sc-lbl">Em andamento</div>
+      <div class="sc-bar"><div class="sc-bar-fill" style="width:${Math.round(prog/all.length*100)}%;background:#B8860B"></div></div></div>
+    <div class="sc"><div class="sc-val" style="color:var(--text2)">${open}</div><div class="sc-lbl">Abertos</div>
+      <div class="sc-bar"><div class="sc-bar-fill" style="width:${Math.round(open/all.length*100)}%;background:var(--text3)"></div></div></div>
+  `;
+}
+
+// ─── RENDER OBJETIVOS GERAIS ──────────────────────────
+function renderObj(){
+  const el=document.getElementById('tp-obj');
+  if(!DATA.obj.length){el.innerHTML='<div class="empty">Nenhum objetivo encontrado.</div>';return;}
+
+  const colors=['#4F2C1D','#924C2E','#736635'];
+
+  el.innerHTML=DATA.obj.map((og,i)=>{
+    const [bc,bl]=stInfo(og.status?.status);
+    const meta=getOgMeta(og.name);
+    const mv=getMonthValues(og);
+    const hasMonths=Object.keys(mv).length>0;
+    const metaField=getCustomField(og,['meta','target']);
+    const color=colors[i%colors.length];
+    const gid=`og-g-${i}`;
+    const bid=`og-b-${i}`;
+    const lid=`og-l-${i}`;
+
+    // % atingido para gauge (se tiver realizado atual)
+    const lastVal=Object.values(mv).filter(v=>v&&v!=='—').pop();
+    let gaugePct=progFromTask(og);
+    if(meta&&lastVal){
+      const num=parseFloat(String(lastVal).replace(/[^\d,.]/g,'.').replace(',','.'));
+      if(!isNaN(num)) gaugePct=Math.round(num/meta.numeric*100);
+    }
+
+    return `<div class="og-card">
+      <div class="og-top">
+        <div>
+          <div class="og-name">${esc(og.name)}</div>
+          ${meta?`<div class="og-tagline">${meta.kpi} · Meta: <strong>${meta.meta}</strong></div>`:'<div class="og-tagline">Meta ainda não cadastrada no ClickUp</div>'}
+        </div>
+        <span class="badge ${bc}">${bl}</span>
+      </div>
+      <div class="og-body">
+        <div class="gauge-wrap">
+          <canvas id="${gid}" class="gauge-canvas" width="160" height="90"></canvas>
+          <div class="gauge-val" style="color:${color}">${gaugePct}%</div>
+          <div class="gauge-lbl">${meta?`${meta.kpi}`:'Progresso geral'}</div>
+          <div class="gauge-meta">${meta?`Meta: ${meta.meta}`:''}</div>
+        </div>
+        <div>
+          <div class="chart-title">Evolução mensal</div>
+          ${hasMonths
+            ?`<div class="chart-wrap"><canvas id="${lid}"></canvas></div>`
+            :`<div class="kpi-placeholder">Campos mensais ainda não criados no ClickUp.<br>Após criar e preencher, o gráfico aparecerá automaticamente.</div>`}
+        </div>
+        <div>
+          <div class="chart-title">Realizado vs meta</div>
+          ${hasMonths&&meta
+            ?`<div class="chart-wrap"><canvas id="${bid}"></canvas></div>`
+            :`<div class="kpi-placeholder">Disponível após criação dos campos de realizado mensal.</div>`}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // build charts after DOM
+  requestAnimationFrame(()=>{
+    DATA.obj.forEach((og,i)=>{
+      const meta=getOgMeta(og.name);
+      const mv=getMonthValues(og);
+      const color=colors[i%colors.length];
+      const gaugePct=(() => {
+        const lastVal=Object.values(mv).filter(v=>v&&v!=='—').pop();
+        let p=progFromTask(og);
+        if(meta&&lastVal){const num=parseFloat(String(lastVal).replace(/[^\d,.]/g,'.').replace(',','.'));if(!isNaN(num)) p=Math.round(num/meta.numeric*100);}
+        return p;
+      })();
+      buildGauge(`og-g-${i}`,gaugePct,color);
+      if(Object.keys(mv).length>0){
+        const labels=Object.keys(mv);
+        const vals=Object.values(mv).map(v=>parseFloat(String(v).replace(/[^\d,.]/g,'.').replace(',','.'))||null);
+        buildLineChart(`og-l-${i}`,labels,vals,color);
+        if(meta){
+          const metaLine=vals.map(()=>meta.numeric);
+          buildBarChart(`og-b-${i}`,labels,vals,metaLine,color);
+        }
+      }
+    });
+  });
+}
+
+// ─── RENDER ÁREA ──────────────────────────────────────
+function renderArea(){
+  const el=document.getElementById('tp-area');
+  if(!DATA.area.length){el.innerHTML='<div class="empty">Nenhum objetivo de área encontrado.</div>';return;}
+
+  const byFolder={};
+  DATA.area.forEach(t=>{
+    const f=t.folder?.name||'Geral';
+    if(!byFolder[f]) byFolder[f]=[];
+    byFolder[f].push(t);
+  });
+
+  const areaColors=['#4F2C1D','#924C2E','#736635','#185FA5','#3B6D11'];
+  let areaIdx=0;
+
+  el.innerHTML=Object.entries(byFolder).map(([folder,tasks])=>`
+    <div class="area-section">
+      <div class="area-folder">${esc(folder)}</div>
+      ${tasks.map((oa,ti)=>{
+        const idx=areaIdx++;
+        const aId=`oa-${idx}`;
+        const [ac,al]=stInfo(oa.status?.status);
+        const mv=getMonthValues(oa);
+        const hasMonths=Object.keys(mv).length>0;
+        const metaField=getCustomField(oa,['meta','target']);
+        const color=areaColors[idx%areaColors.length];
+        const linkedPed=DATA.ped.filter(p=>{
+          const f=getFieldDropdown(p,['objetivo área','objetivo area','obj area','obj área']);
+          return f&&oa.name&&(f.toLowerCase().includes(oa.name.toLowerCase().slice(0,10))||oa.name.toLowerCase().includes(f.toLowerCase().slice(0,10)));
+        });
+        const byQ={};
+        linkedPed.forEach(p=>{const q=quarterFromDue(p.due_date);if(!byQ[q])byQ[q]=[];byQ[q].push(p);});
+        const qOrder=Object.keys(byQ).sort((a,b)=>a==='Sem data'?1:b==='Sem data'?-1:a.localeCompare(b));
+
+        return `<div class="area-card">
+          <div class="area-head" onclick="toggleArea('${aId}')">
+            <span class="area-chev" id="${aId}-chev">▶</span>
+            <span class="area-head-name">${esc(oa.name)}</span>
+            <span class="badge ${ac}" style="font-size:10px;padding:2px 8px">${al}</span>
+          </div>
+          <div class="area-body" id="${aId}-body">
+            ${hasMonths?`
+            <div class="area-charts">
+              <div><div class="chart-title">Evolução mensal</div><div class="chart-wrap"><canvas id="${aId}-lc"></canvas></div></div>
+              ${metaField?`<div><div class="chart-title">Realizado vs meta</div><div class="chart-wrap"><canvas id="${aId}-bc"></canvas></div></div>`:'<div><div class="kpi-placeholder" style="margin-top:20px">Campo de meta anual não encontrado.</div></div>'}
+            </div>`
+            :`<div class="kpi-placeholder" style="margin-bottom:12px">Campos de realizado mensal não criados ainda. Após criá-los no ClickUp, os gráficos aparecerão aqui.</div>`}
+            ${oa.subtasks?.length?`
+            <div style="margin-bottom:12px">
+              <div style="font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);margin-bottom:6px">KRs / subtarefas</div>
+              ${oa.subtasks.slice(0,5).map(s=>{const[sc,sl]=stInfo(s.status?.status);return`<div class="pedra"><div style="flex:1;font-size:12px">${esc(s.name)}</div><span class="badge ${sc}" style="font-size:10px;padding:1px 7px">${sl}</span></div>`;}).join('')}
+              ${oa.subtasks.length>5?`<div style="font-size:11px;color:var(--text3);padding-top:5px">+ ${oa.subtasks.length-5} subtarefas</div>`:''}
+            </div>`:''}
+            ${linkedPed.length?`
+            <div>
+              <div style="font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);margin-bottom:6px">Pedras vinculadas</div>
+              ${qOrder.map(q=>`
+                <div class="ped-q">${q}</div>
+                ${byQ[q].map(pd=>{const pv=(pd.status?.status||'').toLowerCase();const isDone=pv.includes('conclu')||pv.includes('done');const isProg=pv.includes('andamento')||pv.includes('progr');const pCls=isDone?'pck-d':isProg?'pck-p':'pck-o';const pIcon=isDone?'✓':isProg?'·':'';const owner=pd.assignees?.map(a=>a.username||a.email||'').filter(Boolean).join(', ')||'';return`<div class="pedra"><div class="pck ${pCls}">${pIcon}</div><div style="flex:1"><div class="pedra-name">${esc(pd.name)}</div>${owner?`<div class="pedra-owner">${esc(owner)}</div>`:''}</div></div>`;}).join('')}
+              `).join('')}
+            </div>`:
+            `<div style="font-size:12px;color:var(--text3)">Nenhuma pedra com campo "Objetivo Área" vinculado encontrada.</div>`}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+  `).join('');
+}
+
+function toggleArea(id){
+  const body=document.getElementById(id+'-body');
+  const chev=document.getElementById(id+'-chev');
+  const isOpen=body.classList.contains('open');
+  body.classList.toggle('open');
+  chev.classList.toggle('open');
+  if(!isOpen){
+    // build charts on open
+    requestAnimationFrame(()=>{
+      const task=DATA.area.find(t=>{
+        const idx=Array.from(document.querySelectorAll('.area-card')).findIndex(c=>c.querySelector('#'+id+'-body'));
+        return idx>=0;
+      });
+      // just try building — canvas won't exist if no data
+      const allArea=DATA.area;
+      allArea.forEach((oa,i)=>{
+        const mv=getMonthValues(oa);
+        if(!Object.keys(mv).length) return;
+        const aId=`oa-${i}`;
+        if(document.getElementById(aId+'-lc')&&!document.getElementById(aId+'-lc').__built){
+          document.getElementById(aId+'-lc').__built=true;
+          const labels=Object.keys(mv);
+          const vals=Object.values(mv).map(v=>parseFloat(String(v).replace(/[^\d,.]/g,'.').replace(',','.'))||null);
+          const color=['#4F2C1D','#924C2E','#736635','#185FA5','#3B6D11'][i%5];
+          buildLineChart(aId+'-lc',labels,vals,color);
+          const metaField=getCustomField(oa,['meta','target']);
+          if(metaField&&document.getElementById(aId+'-bc')){
+            const mNum=parseFloat(String(metaField.value).replace(/[^\d,.]/g,'.').replace(',','.'));
+            if(!isNaN(mNum)) buildBarChart(aId+'-bc',labels,vals,vals.map(()=>mNum),color);
+          }
+        }
+      });
+    });
+  }
+}
+
+// ─── RENDER PEDRAS ────────────────────────────────────
+function renderPed(){
+  const el=document.getElementById('tp-ped');
+  if(!DATA.ped.length){el.innerHTML='<div class="empty">Nenhuma pedra encontrada.</div>';return;}
+  const byQ={};
+  DATA.ped.forEach(t=>{const q=quarterFromDue(t.due_date);if(!byQ[q])byQ[q]=[];byQ[q].push(t);});
+  const order=Object.keys(byQ).sort((a,b)=>a==='Sem data'?1:b==='Sem data'?-1:a.localeCompare(b));
+  el.innerHTML=order.map(q=>`
+    <div style="margin-bottom:1.25rem">
+      <div style="font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--text3);padding-bottom:7px;border-bottom:1px solid var(--border);margin-bottom:10px">${q}</div>
+      ${byQ[q].map(t=>{
+        const v=(t.status?.status||'').toLowerCase();
+        const isDone=v.includes('conclu')||v.includes('done');
+        const isProg=v.includes('andamento')||v.includes('progr')||v.includes('doing');
+        const pCls=isDone?'pck-d':isProg?'pck-p':'pck-o';
+        const pIcon=isDone?'✓':isProg?'·':'';
+        const [bc,bl]=stInfo(t.status?.status);
+        const owner=t.assignees?.map(a=>a.username||a.email||'').filter(Boolean).join(', ')||'';
+        const area=getFieldDropdown(t,['objetivo área','objetivo area','obj area','obj área']);
+        return `<div class="ped-allcard">
+          <div class="pck ${pCls}" style="width:18px;height:18px;margin-top:2px">${pIcon}</div>
+          <div class="ped-allcard-body">
+            <div class="ped-allcard-name">${esc(t.name)}</div>
+            <div class="ped-allcard-meta">${[owner,area].filter(Boolean).join(' · ')}</div>
+          </div>
+          <span class="badge ${bc}" style="font-size:10px;padding:2px 8px;margin-top:2px">${bl}</span>
+        </div>`;
+      }).join('')}
+    </div>
+  `).join('');
+}
+
+// ─── TABS ─────────────────────────────────────────────
+function showTab(id,btn){
+  document.querySelectorAll('.tp').forEach(e=>e.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(e=>e.classList.remove('on'));
+  document.getElementById('tp-'+id).classList.add('on');
+  btn.classList.add('on');
+}
+
+// ─── RENDER ALL ───────────────────────────────────────
+function render(){
+  destroyCharts();
+  renderSummary();
+  renderObj();
+  renderArea();
+  renderPed();
+}
+
+// ─── DEMO DATA ────────────────────────────────────────
+function loadDemo(){
+  DATA={
+    obj:[
+      {name:'🏊 Natação — Caixa é Oxigênio',status:{status:'Em andamento'},
+        custom_fields:[
+          {name:'Jan',value:'820000'},{name:'Fev',value:'880000'},{name:'Mar',value:'930000'},
+          {name:'Abr',value:'970000'},{name:'Mai',value:''},{name:'Jun',value:''}
+        ],
+        subtasks:[{name:'Fluxo positivo Q1',status:{status:'Concluída'}},{name:'Inadimplência < 2%',status:{status:'Em andamento'}},{name:'Capital de giro 60d',status:{status:'Aberta'}}]},
+      {name:'🏃 Corrida — Leveza Obsessiva',status:{status:'Em andamento'},
+        custom_fields:[
+          {name:'Jan',value:'31.2'},{name:'Fev',value:'33.8'},{name:'Mar',value:'35.1'},
+          {name:'Abr',value:'34.6'},{name:'Mai',value:''},{name:'Jun',value:''}
+        ],
+        subtasks:[{name:'MC/pedido > R$18',status:{status:'Em andamento'}},{name:'Renegociar Jadlog',status:{status:'Concluída'}},{name:'Automatizar dados',status:{status:'Em andamento'}},{name:'ABC de produtos',status:{status:'Aberta'}}]},
+      {name:'🚴 Ciclismo — Cliente No Alvo',status:{status:'Aberta'},
+        custom_fields:[
+          {name:'Jan',value:'28'},{name:'Fev',value:'29.5'},{name:'Mar',value:'31'},
+          {name:'Abr',value:'30'},{name:'Mai',value:''},{name:'Jun',value:''}
+        ],
+        subtasks:[{name:'CAC < R$45',status:{status:'Aberta'}},{name:'LTV/CAC > 3x',status:{status:'Aberta'}},{name:'NPS > 60',status:{status:'Em andamento'}}]}
+    ],
+    area:[
+      {name:'Easy Run — Base automatizada',status:{status:'Em andamento'},folder:{name:'Performance'},
+        custom_fields:[{name:'Meta Anual',value:'100'},{name:'Fev',value:'20'},{name:'Mar',value:'35'},{name:'Abr',value:'50'},{name:'Objetivo Geral',value:{name:'Corrida'}}],
+        subtasks:[{name:'Pipeline Shopify',status:{status:'Em andamento'}},{name:'Dashboard MC',status:{status:'Aberta'}},{name:'Integração Tiny',status:{status:'Aberta'}}]},
+      {name:'Longão — Margem por SKU',status:{status:'Em andamento'},folder:{name:'Performance'},
+        custom_fields:[{name:'Meta Anual',value:'50'},{name:'Jan',value:'10'},{name:'Fev',value:'22'},{name:'Mar',value:'35'},{name:'Abr',value:'42'},{name:'Objetivo Geral',value:{name:'Corrida'}}],
+        subtasks:[{name:'Custo real por SKU',status:{status:'Concluída'}},{name:'DE/PARA atualizado',status:{status:'Em andamento'}},{name:'MC no dashboard',status:{status:'Aberta'}}]},
+      {name:'Reduzir custo logístico 15%',status:{status:'Em andamento'},folder:{name:'Logística'},
+        custom_fields:[{name:'Meta Anual',value:'22'},{name:'Jan',value:'25.83'},{name:'Fev',value:'24.10'},{name:'Mar',value:'23.40'},{name:'Abr',value:'23.10'},{name:'Objetivo Geral',value:{name:'Corrida'}}],
+        subtasks:[{name:'Análise carrier',status:{status:'Concluída'}},{name:'Renegociar Jadlog',status:{status:'Concluída'}},{name:'Frete grátis seletivo',status:{status:'Em andamento'}}]},
+      {name:'Estrutura RH para escala',status:{status:'Aberta'},folder:{name:'RH'},
+        custom_fields:[{name:'Meta Anual',value:'100'},{name:'Mar',value:'30'},{name:'Abr',value:'45'},{name:'Objetivo Geral',value:{name:'Corrida'}}],
+        subtasks:[{name:'PDIs Q2 preenchidos',status:{status:'Em andamento'}},{name:'ÂNCORA onboarding',status:{status:'Aberta'}}]}
+    ],
+    ped:[
+      {name:'Implementar ClickUp em todas as áreas',status:{status:'Concluída'},assignees:[{username:'Laura'}],due_date:'1743465600000',
+        custom_fields:[{name:'Objetivo Área',value:{name:'Easy Run — Base automatizada'}}]},
+      {name:'Renegociar contrato Jadlog',status:{status:'Concluída'},assignees:[{username:'Logística'}],due_date:'1743465600000',
+        custom_fields:[{name:'Objetivo Área',value:{name:'Reduzir custo logístico 15%'}}]},
+      {name:'Automatizar coleta de dados Shopify',status:{status:'Em andamento'},assignees:[{username:'Performance'}],due_date:'1751328000000',
+        custom_fields:[{name:'Objetivo Área',value:{name:'Easy Run — Base automatizada'}}]},
+      {name:'Lançar dashboard MC em tempo real',status:{status:'Aberta'},assignees:[{username:'Performance'}],due_date:'1751328000000',
+        custom_fields:[{name:'Objetivo Área',value:{name:'Easy Run — Base automatizada'}}]},
+      {name:'PDIs Q2 entregues para todos os colabs',status:{status:'Em andamento'},assignees:[{username:'RH'}],due_date:'1751328000000',
+        custom_fields:[{name:'Objetivo Área',value:{name:'Estrutura RH para escala'}}]},
+      {name:'Mapear margem por SKU (top 50)',status:{status:'Em andamento'},assignees:[{username:'Performance'}],due_date:'1751328000000',
+        custom_fields:[{name:'Objetivo Área',value:{name:'Longão — Margem por SKU'}}]},
+      {name:'Viabilidade internalização CD',status:{status:'Aberta'},assignees:[{username:'Laura'}],due_date:'1759276800000',
+        custom_fields:[{name:'Objetivo Área',value:{name:'Reduzir custo logístico 15%'}}]}
+    ]
+  };
+  setSt('✓ Demo carregado — dados de exemplo','ok');
+  document.getElementById('last-update').textContent='Demo · '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  render();
+  document.getElementById('main').style.display='block';
+}
+</script>
+</body>
+</html>
